@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  postgres_dwh:
+    image: postgres:15-alpine
+    container_name: traffic_violations_postgres
+    restart: always
+    environment:
+      POSTGRES_DB: traffic_violations_dwh
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
+      - ./database/seed_data.sql:/docker-entrypoint-initdb.d/02_seed.sql
+      - ./database/analytical_queries.sql:/docker-entrypoint-initdb.d/03_analytics.sql
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: traffic_violations_backend
+    restart: always
+    environment:
+      DB_HOST: postgres_dwh
+      DB_PORT: 5432
+      DB_NAME: traffic_violations_dwh
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres_dwh
+
+volumes:
+  pgdata:
